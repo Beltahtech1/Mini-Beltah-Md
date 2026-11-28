@@ -1106,29 +1106,36 @@ async function EmpirePair(number, res) {
         }
 
         socket.ev.on('creds.update', async () => {
-            await saveCreds();
-            const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
-            let sha;
             try {
-                const { data } = await octokit.repos.getContent({
+                await saveCreds();
+
+                // Local session persistence is sufficient to run the bot.
+                // GitHub backup is optional and only enabled when configured.
+                if (!process.env.GITHUB_TOKEN || !owner || !repo) return;
+
+                const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
+                const sessionFile = `session/creds_${sanitizedNumber}.json`;
+                let sha;
+
+                try {
+                    const response = await octokit.repos.getContent({ owner, repo, path: sessionFile });
+                    sha = response.data.sha;
+                } catch (error) {
+                    if (error.status !== 404) throw error;
+                }
+
+                await octokit.repos.createOrUpdateFileContents({
                     owner,
                     repo,
-                    path: `session/creds_${sanitizedNumber}.json`
+                    path: sessionFile,
+                    message: `Update session creds for ${sanitizedNumber}`,
+                    content: Buffer.from(fileContent).toString('base64'),
+                    ...(sha ? { sha } : {})
                 });
-                sha = data.sha;
+                console.log(`💾 BELTAH-MD: Session backup saved for ${sanitizedNumber}`);
             } catch (error) {
-                // File doesn't exist
+                console.error('Session save/backup failed:', error.message);
             }
-
-            await octokit.repos.createOrUpdateFileContents({
-                owner,
-                repo,
-                path: `session/creds_${sanitizedNumber}.json`,
-                message: `Update session creds for ${sanitizedNumber}`,
-                content: Buffer.from(fileContent).toString('base64'),
-                sha
-            });
-            console.log(`💾 SILVATRIX: Creds saved: ${sanitizedNumber}`);
         });
 
         // Gist update checker
