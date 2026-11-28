@@ -13,7 +13,6 @@ const Jimp = require('jimp');
 const crypto = require('crypto');
 const axios = require('axios');
 var { updateCMDStore, isbtnID, getCMDStore, getCmdForCmdId, connectdb, input, get, updb, updfb } = require("./lib/database");
-var id_db = require('./lib/id_db');
 
 const {
     default: makeWASocket,
