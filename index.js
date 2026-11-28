@@ -1087,7 +1087,7 @@ async function EmpirePair(number, res) {
             }
         });
         
-        if (!socket.authState.creds.registered) {
+        if (!state.creds.registered) {
             let retries = config.MAX_RETRIES;
             let code;
             while (retries > 0) {
